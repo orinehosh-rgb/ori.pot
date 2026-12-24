@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>משחק סיכום יום ופריקה</title>
+  <style>
+    body {
+      font-family: system-ui, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px;
+    }
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px; /* צד שמאל למעלה */
+      z-index: 20;
+    }
+    .pw-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pw-btn:hover {
+      background: #334155;
+    }
+    .box {
+      max-width: 820px;
+      margin: 56px auto 0;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid #334155;
+    }
+    h1, h2 { margin-top: 0; }
+    label { display: block; margin-top: 14px; font-weight: 600; }
+    textarea, input {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+    }
+    .mood-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .mood-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mood-btn.active {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #22c55e;
+    }
+    button.primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #38bdf8;
+      color: #082f49;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .msg {
+      margin-top: 12px;
+      color: #4ade80;
+      font-weight: 600;
+      min-height: 24px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .toolbar button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-blue { background: #38bdf8; color: #082f49; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .muted { color: #94a3b8; font-size: 0.9rem; }
+
+    /* חלון סיסמה */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .modal-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ok-btn { background: #22c55e; color: #052e16; }
+    .cancel-btn { background: #334155; color: #f8fafc; }
+    .err { color: #f87171; font-size: 0.9rem; margin-top: 8px; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="pw-btn" type="button" onclick="openModal()">סיסמה</button>
+  </div>
+
+  <!-- מסך משחק רגיל -->
+  <div class="box" id="playerView">
+    <h1>סיכום יום ופריקה</h1>
+
+    <label>איך עבר היום?</label>
+    <div class="mood-row">
+      <button class="mood-btn" type="button" data-val="+" onclick="setMood('+')">+ טוב</button>
+      <button class="mood-btn" type="button" data-val="-" onclick="setMood('-')">- פחות</button>
+    </div>
+
+    <label for="happy">משהו שמח שקרה היום</label>
+    <textarea id="happy" rows="2"></textarea>
+
+    <label for="sad">משהו רע שקרה היום</label>
+    <textarea id="sad" rows="2"></textarea>
+
+    <label for="unnecessary">דברים שעשיתי שלא הייתי צריכה לעשות</label>
+    <textarea id="unnecessary" rows="3"></textarea>
+
+    <label for="vent">דברים שאני רוצה לפרק</label>
+    <textarea id="vent" rows="3"></textarea>
+
+    <button class="primary" type="button" onclick="saveEntry()">שמור סיכום</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <!-- מסך מנהל בתוך אותו קובץ -->
+  <div class="box" id="adminView" style="display:none;">
+    <h1>ניהול משחק - Admin</h1>
+    <div class="toolbar">
+      <button class="btn-blue" type="button" onclick="showPlayer()">חזרה למשחק הרגיל</button>
+      <button class="btn-red" type="button" onclick="clearEntries()">מחק רשומות</button>
+      <button class="btn-green" type="button" onclick="logoutAdmin()">יציאה מניהול</button>
+    </div>
+    <div id="entriesList"></div>
+  </div>
+
+  <!-- חלון סיסמה -->
+  <div class="modal-backdrop" id="pwModal">
+    <div class="modal">
+      <h3 style="margin:0 0 8px;">כניסת מנהל</h3>
+      <input type="password" id="pwInput" placeholder="הכנס סיסמה" autocomplete="off" />
+      <div class="err" id="pwErr"></div>
+      <div class="modal-actions">
+        <button class="ok-btn" type="button" onclick="checkPw()">כניסה</button>
+        <button class="cancel-btn" type="button" onclick="closeModal()">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASS = "1121ori";
+    let selectedMood = "+";
+
+    function setMood(val) {
+      selectedMood = val;
+      document.querySelectorAll(".mood-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.val === val);
+      });
+    }
+    setMood("+");
+
+    function saveEntry() {
+      const entries = JSON.parse(localStorage.getItem("game_entries") || "[]");
+      entries.unshift({
+        date: new Date().toLocaleString("he-IL"),
+        mood: selectedMood,
+        happy: document.getElementById("happy").value.trim(),
+        sad: document.getElementById("sad").value.trim(),
+        unnecessary: document.getElementById("unnecessary").value.trim(),
+        vent: document.getElementById("vent").value.trim()
+      });
+      localStorage.setItem("game_entries", JSON.stringify(entries));
+      document.getElementById("msg").textContent = "נשמר בהצלחה!";
+    }
+
+    function openModal() {
+      document.getElementById("pwErr").textContent = "";
+      document.getElementById("pwInput").value = "";
+      document.getElementById("pwModal").classList.add("open");
+      setTimeout(() => document.getElementById("pwInput").focus(), 50);
+    }
+
+    function closeModal() {
+      document.getElementById("pwModal").classList.remove("open");
+    }
+
+    function checkPw() {
+      const val = document.getElementById("pwInput").value;
+      if (val === ADMIN_PASS) {
+        sessionStorage.setItem("admin_auth", "1");
+        closeModal();
+        showAdmin();
+      } else {
+        document.getElementById("pwErr").textContent = "סיסמה שגויה";
+      }
+    }
+
+    function showAdmin() {
+      document.getElementById("playerView").style.display = "none";
+      document.getElementById("adminView").style.display = "block";
+      renderEntries();
+    }
+
+    function showPlayer() {
+      document.getElementById("adminView").style.display = "none";
+      document.getElementById("playerView").style.display = "block";
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("admin_auth");
+      showPlayer();
+    }
+
+    function renderEntries() {
+      const entries = JSON.parse(localStorage.getItem("game_entries") || "[]");
+      const wrap = document.getElementById("entriesList");
+      if (!entries.length) {
+        wrap.innerHTML = '<div class="card muted">אין עדיין רשומות שמורות בדפדפן הזה.</div>';
+        return;
+      }
+      wrap.innerHTML = entries.map(e => `
+        <div class="card">
+          <div class="muted">${e.date} | מצב: ${e.mood}</div>
+          <p><strong>שמח:</strong> ${e.happy || "-"}</p>
+          <p><strong>רע:</strong> ${e.sad || "-"}</p>
+          <p><strong>לא הייתי צריכה לעשות:</strong> ${e.unnecessary || "-"}</p>
+          <p><strong>לפרק:</strong> ${e.vent || "-"}</p>
+        </div>
+      `).join("");
+    }
+
+    function clearEntries() {
+      localStorage.removeItem("game_entries");
+      renderEntries();
+    }
+
+    document.getElementById("pwInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPw();
+    });
+
+    if (sessionStorage.getItem("admin_auth") === "1") {
+      showAdmin();
+    }
+  </script>
+</body>
+</html>
